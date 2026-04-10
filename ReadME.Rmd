@@ -1,0 +1,80 @@
+***README***
+
+**Project Overview**
+
+This research is being conducted in the framework of a PhD Thesis on Information and Communication Sciences at the Universite Paris 8. The objective is to study how online and political behavior intersect in the case of the latinamerican online anti-gender community. To this end, this research aims to:
+
++ Cartography the online actors
++ Identify main discussion topics over the year 2025
++ Identify emerging structures either through network analysis, topic clustering or both
++ Identify information diffusion dynamics, repertoires of action and ritualistic behavior if applicable
+
+**Data Collection**
+To this end, this project will mainly use Facebook data extracted through Meta's Content Library (MCL) API. This library includes access to pages and profiles with over 1000 followers, with the possibility to have a downloadable subset for profiles with over 15k followers. 
+
+Given the restrictions regarding traceability and respect for privacy, the only documents exported from the API are the aggregated anonymized results, with more specific information only allowed for the downloadable subset. 
+
+Two kinds of data were scrapped:
+
++ Post-level data, for all actors previously identified, over the year 2025 
++ Page-level data, for all the qualified owners of the posts previously scrapped, up to date as of march 2026 
+
+*create_async_job*: Produces the corpus_2025.csv database 
+    by scrapping the posts by surface.id , 
+    turning the resulting JSON data into a dataframe 
+    merging it into a single df.
+    
+*create_page_info* Produces the page_info.rds 
+    by scrapping the page-level information by page id, 
+    iterating over the JSON pages to turn everything into a single df
+    
+*Manip_page_info* takes the corpus.csv and the page_info.rds to perform some data manipulation:
+    transforming all country variables in two uniform columns (countries and countries_factor) 
+    saving all page-level information in page_info.rds
+    adding information on follower count and public status for both owner and surface id to corpus_2025.csv, allowing to identify posts pertaining to dowloadable subset.
+
+**Cartography**
+
+*mapping_links* and *mapping_anon*: 
++ Excludes any "private" or "profile" owner type, ensuring only pages are kept
++ Creates and edge table (edge_table.csv) compatible with Gephi by counting interactions between pages from corpus_2025.csv
++ Analyses the resulting network (length, desnity, components, etc) and saves the results in network_metrics.csv
++ Calculates node-level metrics (degree, betweeness, louvain community, closeness, indegree, outdegree)
++ Assigns nodes function in the network (content producers, amplifiers) given their relative indegree and outdegree
++ Saves node-level data in node_metrics.csv
++ Calculates and saves community-level data in community_metrics.csv
+
+Observation: Both scripts do the same data manipulation with the exception that *mapping_anon* anonymizes the data for export.
+
+*Node_data_manip* and *Anon_Node_data_manip*, for either the original or anonymized data:
++ Reads edge_table, node_metrics and page_info
++ Adds page-level information to the node metrics: countries, description, follower_count and a label that is either the page true name for downloadable subset or meta's numeric ID.
++ Adds some of the missing countries variables from qualitative analysis done at page-level and ensures data-type compatibility
++ Updates either *node_metrics* or *Anon_node_metrics* with the new information
+
+*Viz_maps* and *Anon_Viz_maps*:
++ Creates static and dynamic network visualization based on louvain communities previously identified for either the anonimized or non anonimized data
+
+*Anon_network*
++ further anonimizes the data by creating dummy nodes that mimic the structural positioning of original nodes to keep network structure without compromising interpretability
+
+*Country_significance*
++ Uses fisher test to determine the significance of community-country of origin pairs
++ Creates a dataframe to store the information related to the test: residuals, significance, etc
++ Applies Benjamini & Hochberg adjustment to the residuals
++ Creates two heatmaps, one with the standardized residuals and one with the BH adjusted p-values, indicating wich community-country pairs are significantly associated
+
+**Topic modelling**
+
+*LDA_create*
++ Subsets corpus_2025 in representative train and test sets
++ Processes the sets and saves them as dtm (dtm_test.rds and dtm_train.rds)
++ Iterates over 5 k values and 3 alpha values to create multiple LDA models
++ Saves the resulting models in lda_models_grid.rds
+
+*LDA_evaluate*
++ Calculates every LDA model characteristics:train_perplexity, test_perplexity,logLik,AIC,BIC
++ Identifies most promising models by calculating a mixed measure composed of overfit_gap (train_perplexity - test_perplexity), test_perplexity and BIC.
++ Saves the results in a single df model_comparison.csv
+
+
